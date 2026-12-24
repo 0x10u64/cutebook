@@ -1,0 +1,58 @@
+{ownerTip}
+<!---->
+{rssFeed}
+
+<section>
+  <p class="title">{handle}</p>
+  <div class="content">
+    {description}
+    <!---->
+    {link}
+  </div>
+</section>
+
+<section>
+  <p class="title">Leave a message</p>
+  <div class="content">
+    <form id="message-form">
+      <label for="message-author">Author (Optional)</label>
+      <input
+        id="message-author"
+        name="author"
+        type="text"
+        autocomplete="off"
+        placeholder="Anonymous"
+      />
+      <label for="message-content">Message</label>
+      <textarea id="message-content" name="content" required></textarea>
+      <span>
+        <input id="message-image" type="checkbox" />
+        <label for="message-image">Include image</label>
+      </span>
+      <input
+        id="message-file"
+        name="file"
+        type="file"
+        accept="image/png,image/jpeg,image/gif,image/webp"
+        hidden
+      />
+      <span>
+        <input id="message-private" name="is_private" type="checkbox" />
+        <label for="message-private">Private</label>
+      </span>
+      <span id="message-private-notice" hidden>
+        Note that if the message is private, even you won't be able to see it
+        after you send it!
+      </span>
+      <button type="submit">Send</button>
+    </form>
+    <p id="message-error" hidden></p>
+    <div id="message-success" hidden>
+      <p>Message sent!</p>
+    </div>
+  </div>
+</section>
+
+{messages}
+
+<script src="/js/guestbook.js"></script>

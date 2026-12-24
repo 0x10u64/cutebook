@@ -1,0 +1,40 @@
+<section>
+  <p class="title">Register a guestbook</p>
+  <div class="content">
+    <p>
+      Pick a handle for your guestbook and a password. You'll use the password
+      to customize your guestbook, view private messages and moderate messages
+      if needed. Heavily recommended to save it somewhere, because it can't be
+      recovered.
+    </p>
+    <form id="register-form">
+      <label for="register-handle">Handle</label>
+      <input
+        id="register-handle"
+        type="text"
+        autocomplete="off"
+        pattern="[A-Za-z0-9_-]{1,64}"
+        required
+      />
+      <label for="register-password">Password</label>
+      <input
+        id="register-password"
+        type="password"
+        autocomplete="new-password"
+        minlength="8"
+        required
+      />
+      <label for="register-password-confirm">Repeat password</label>
+      <input
+        id="register-password-confirm"
+        type="password"
+        autocomplete="new-password"
+        required
+      />
+      <button type="submit">Register</button>
+    </form>
+    <p>Already have a guestbook? <a href="/login">Log in</a></p>
+    <p id="register-error" hidden></p>
+    <script src="/js/register.js"></script>
+  </div>
+</section>

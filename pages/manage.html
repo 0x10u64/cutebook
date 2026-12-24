@@ -1,0 +1,73 @@
+<section>
+  <p class="title">Numbers</p>
+  <div class="content">
+    {manageNumber(padding, padding, Space, 0, 16, 1)}
+    <!---->
+    {manageNumber(border-radius, borderRadius, Roundness, 0, 32, 1)}
+    <!---->
+    {manageNumber(border-width, borderWidth, Border width, 0, 8, 1)}
+    <!---->
+    {manageNumber(shadow-x, shadowX, Shadow horizontal offset, -32, 32, 1)}
+    <!---->
+    {manageNumber(shadow-y, shadowY, Shadow vertical offset, 0, 32, 1)}
+  </div>
+</section>
+
+<section>
+  <p class="title">Text settings</p>
+  <div class="content">
+    {manageString(font-family, fontFamily, Font)}
+    <p>All browser fonts are supported. Try "monospace" or "Times"</p>
+    <!---->
+    {manageString(description, description, Description)}
+    <!---->
+    {manageString(link, link, Website link)}
+    <!---->
+    <p>Use this to link to your own website or a social media profile.</p>
+  </div>
+</section>
+
+<section>
+  <p class="title">Colors</p>
+  <div class="content">
+    {manageColor(text, text, Text)}
+    <!---->
+    {manageColor(title-text, titleText, Title text)}
+    <!---->
+    {manageColor(border, border, Borders)}
+    <!---->
+    {manageColor(title-background, titleBackground, Title background)}
+    <!---->
+    {manageColor(card-background, cardBackground, Card background)}
+    <!---->
+    {manageColor(shadow, shadow, Shadows)}
+    <!---->
+    {manageColor(background, background, Background)}
+  </div>
+</section>
+
+<section>
+  <p class="title">Bad word filter</p>
+  <div class="content">
+    <p>
+      Messages or author names containing these words will be rejected.<br />
+      Note that there's no default filter! If you leave this empty, people will
+      be able to send you ANYTHING.
+    </p>
+    <div id="bad-words-list">{badWords}</div>
+    <div>
+      <button type="button" id="bad-word-add">+</button>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="content basic">
+    <div>
+      <button id="save-button">Save</button>
+      <span id="save-status" role="status" aria-live="polite"></span>
+    </div>
+  </div>
+</section>
+
+<script type="module" src="/js/manage.js"></script>

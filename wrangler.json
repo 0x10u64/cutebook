@@ -1,0 +1,29 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cutebook",
+  "compatibility_date": "2026-12-12",
+  "main": "src/index.js",
+  "assets": {
+    "directory": "public/"
+  },
+  "cache": {
+    "enabled": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "cutebook",
+      "database_id": "bd5f543d-a4bf-4398-99bb-d62635223f20"
+    }
+  ],
+  "ratelimits": [
+    {
+      "name": "RL",
+      "namespace_id": "1",
+      "simple": {
+        "period": 10,
+        "limit": 64
+      }
+    }
+  ]
+}
