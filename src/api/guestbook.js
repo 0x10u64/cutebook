@@ -1,3 +1,6 @@
+import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { randomUUID } from "node:crypto";
+
 import {
   ensureTables,
   generateRssHash,
@@ -11,6 +14,9 @@ import {
   touchSession,
   invalidHandleResponse,
   parseBadWords,
+  makeS3,
+  ALLOWED_IMAGE_TYPES,
+  detectImageType,
 } from "../utils.js";
 
 /**
@@ -171,12 +177,59 @@ export default async (request, env) => {
         return Response.json({ error: "Unauthorized" }, { status: 401 });
       }
 
-      const requestBody = await parseJsonBody(request);
+      /** @type {Record<string, any>} */
+      let requestBody = {};
+
+      /** @type {{ setting: string, file: File }[]} */
+      let imageUploads = [];
+
+      if (
+        request.headers.get("content-type")?.includes("multipart/form-data")
+      ) {
+        const formData = await request.formData();
+
+        const readJsonField =
+          /**
+           * @param {string} name
+           * @param {any} fallback
+           */
+          (name, fallback) => {
+            const value = formData.get(name);
+            if (typeof value !== "string") return fallback;
+            try {
+              return JSON.parse(value);
+            } catch {
+              return fallback;
+            }
+          };
+
+        requestBody = {
+          theme: readJsonField("theme", null),
+          badWords: readJsonField("badWords", undefined),
+          clearImages: readJsonField("clearImages", []),
+        };
+
+        /** @type {Map<string, File>} */
+        const uploadsBySetting = new Map();
+        for (const [name, value] of formData.entries()) {
+          const match = name.match(/^image:([A-Za-z][A-Za-z0-9]*)$/);
+          if (match && value instanceof File) {
+            uploadsBySetting.set(match[1], value);
+          }
+        }
+
+        imageUploads = Array.from(uploadsBySetting, ([setting, file]) => ({
+          setting,
+          file,
+        }));
+      } else {
+        requestBody = await parseJsonBody(request);
+      }
 
       const guestbook = await getGuestbook(
         env,
         handle,
-        "handle, password_hash, bad_words, created_at",
+        "handle, password_hash, theme, bad_words, created_at",
       );
 
       if (!guestbook) {
@@ -222,7 +275,67 @@ export default async (request, env) => {
         return Response.json({ error: "Invalid theme" }, { status: 400 });
       }
 
-      const theme = JSON.stringify(inputTheme);
+      const oldTheme = parseTheme(guestbook.theme);
+      const updatedTheme = { ...inputTheme };
+      const clearImages = requestBody.clearImages ?? [];
+
+      if (
+        !Array.isArray(clearImages) ||
+        clearImages.some(
+          (setting) =>
+            typeof setting !== "string" ||
+            !/^[A-Za-z][A-Za-z0-9]*$/.test(setting),
+        )
+      ) {
+        return Response.json(
+          { error: "Invalid image settings" },
+          { status: 400 },
+        );
+      }
+
+      for (const setting of clearImages) {
+        updatedTheme[setting] = "";
+      }
+
+      /** @type {{ setting: string, buffer: Uint8Array, contentType: string, extension: string }[]} */
+      const verifiedUploads = [];
+      for (const { setting, file } of imageUploads) {
+        if (!/^[A-Za-z][A-Za-z0-9]*$/.test(setting)) {
+          return Response.json(
+            { error: "Invalid image setting" },
+            { status: 400 },
+          );
+        }
+
+        if (file.size > 16 * 1024 * 1024) {
+          return Response.json(
+            { error: "Image must be 16 MiB or smaller" },
+            { status: 413 },
+          );
+        }
+
+        const buffer = new Uint8Array(await file.arrayBuffer());
+        const detectedType = detectImageType(buffer);
+        const extension = ALLOWED_IMAGE_TYPES[file.type];
+        if (!extension || !detectedType || detectedType !== file.type) {
+          return Response.json(
+            {
+              error: "Only valid PNG, JPEG, GIF, and WebP images are allowed.",
+            },
+            { status: 400 },
+          );
+        }
+
+        verifiedUploads.push({
+          setting,
+          buffer,
+          contentType: detectedType,
+          extension,
+        });
+      }
+
+      /** @type {string[]} */
+      const uploadedImageKeys = [];
 
       let badWords = parseBadWords(guestbook.bad_words);
       if (requestBody.badWords !== undefined) {
@@ -238,6 +351,34 @@ export default async (request, env) => {
 
       const badWordsJson = JSON.stringify(badWords);
 
+      try {
+        for (const upload of verifiedUploads) {
+          const key = `setting-${randomUUID()}.${upload.extension}`;
+          await makeS3(env).send(
+            new PutObjectCommand({
+              Bucket: "cutebook",
+              Key: key,
+              Body: upload.buffer,
+              ContentType: upload.contentType,
+            }),
+          );
+
+          uploadedImageKeys.push(key);
+          updatedTheme[upload.setting] = key;
+        }
+      } catch (error) {
+        await Promise.allSettled(
+          uploadedImageKeys.map((Key) =>
+            makeS3(env).send(
+              new DeleteObjectCommand({ Bucket: "cutebook", Key }),
+            ),
+          ),
+        );
+
+        throw error;
+      }
+
+      const theme = JSON.stringify(updatedTheme);
       const updateStatements = [
         env.DB.prepare(
           `
@@ -273,12 +414,45 @@ export default async (request, env) => {
         );
       }
 
-      await env.DB.batch(updateStatements);
+      try {
+        await env.DB.batch(updateStatements);
+      } catch (error) {
+        const s3 = makeS3(env);
+
+        await Promise.allSettled(
+          uploadedImageKeys.map((Key) =>
+            s3.send(new DeleteObjectCommand({ Bucket: "cutebook", Key })),
+          ),
+        );
+
+        throw error;
+      }
+
+      const changedImageSettings = new Set([
+        ...clearImages,
+        ...imageUploads.map(({ setting }) => setting),
+      ]);
+
+      const s3 = makeS3(env);
+
+      await Promise.allSettled(
+        Array.from(changedImageSettings)
+          .map((setting) => oldTheme[setting])
+          .filter(
+            (Key) =>
+              typeof Key === "string" &&
+              /^setting-[0-9a-f-]{36}\.(png|jpg|gif|webp)$/.test(Key) &&
+              !uploadedImageKeys.includes(Key),
+          )
+          .map((Key) =>
+            s3.send(new DeleteObjectCommand({ Bucket: "cutebook", Key })),
+          ),
+      );
 
       return Response.json({
         guestbook: {
           handle: newHandle,
-          theme: JSON.parse(theme || "{}"),
+          theme: updatedTheme,
           created_at: guestbook.created_at,
         },
       });
@@ -327,6 +501,25 @@ export default async (request, env) => {
         ).bind(handle),
       ]);
 
+      const guestbookTheme = parseTheme(guestbook.theme);
+      const imgToDelete = new Set(
+        Object.values(guestbookTheme).filter(
+          (Key) =>
+            typeof Key === "string" &&
+            /^setting-[0-9a-f-]{36}\.(png|jpg|gif|webp)$/.test(Key),
+        ),
+      );
+
+      if (imgToDelete.size > 0) {
+        const s3 = makeS3(env);
+
+        await Promise.allSettled(
+          Array.from(imgToDelete).map((Key) =>
+            s3.send(new DeleteObjectCommand({ Bucket: "cutebook", Key })),
+          ),
+        );
+      }
+
       return Response.json({ deleted: true, handle });
     }
 
@@ -337,6 +530,20 @@ export default async (request, env) => {
   } catch (error) {
     console.error("Guestbook API error:", error);
     return Response.json({ error: "Internal Server Error" }, { status: 500 });
+  }
+};
+
+/**
+ * @param {string | null | undefined} value
+ */
+const parseTheme = (value) => {
+  try {
+    const parsed = JSON.parse(value || "{}");
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? parsed
+      : {};
+  } catch {
+    return {};
   }
 };
 

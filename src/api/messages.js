@@ -12,6 +12,8 @@ import {
   touchSession,
   invalidHandleResponse,
   parseBadWords,
+  ALLOWED_IMAGE_TYPES,
+  detectImageType,
 } from "../utils.js";
 
 /**
@@ -226,14 +228,7 @@ export default async (request, env) => {
       }
 
       /** @type {Object<string, string>} */
-      const ALLOWED_TYPES = {
-        "image/png": "png",
-        "image/jpeg": "jpg",
-        "image/gif": "gif",
-        "image/webp": "webp",
-      };
-
-      if (!ALLOWED_TYPES[messageFile.type]) {
+      if (!ALLOWED_IMAGE_TYPES[messageFile.type]) {
         return Response.json(
           { error: "Only PNG, JPEG, GIF, and WebP formats are allowed." },
           { status: 400 },
@@ -241,53 +236,7 @@ export default async (request, env) => {
       }
 
       const buffer = new Uint8Array(await messageFile.arrayBuffer());
-
-      let detectedType = null;
-
-      if (
-        buffer.length >= 8 &&
-        buffer[0] === 0x89 &&
-        buffer[1] === 0x50 &&
-        buffer[2] === 0x4e &&
-        buffer[3] === 0x47 &&
-        buffer[4] === 0x0d &&
-        buffer[5] === 0x0a &&
-        buffer[6] === 0x1a &&
-        buffer[7] === 0x0a
-      )
-        detectedType = "image/png";
-
-      if (
-        buffer.length >= 3 &&
-        buffer[0] === 0xff &&
-        buffer[1] === 0xd8 &&
-        buffer[2] === 0xff
-      )
-        detectedType = "image/jpeg";
-
-      if (
-        buffer.length >= 6 &&
-        buffer[0] === 0x47 &&
-        buffer[1] === 0x49 &&
-        buffer[2] === 0x46 &&
-        buffer[3] === 0x38 &&
-        (buffer[4] === 0x37 || buffer[4] === 0x39) &&
-        buffer[5] === 0x61
-      )
-        detectedType = "image/gif";
-
-      if (
-        buffer.length >= 12 &&
-        buffer[0] === 0x52 &&
-        buffer[1] === 0x49 &&
-        buffer[2] === 0x46 &&
-        buffer[3] === 0x46 &&
-        buffer[8] === 0x57 &&
-        buffer[9] === 0x45 &&
-        buffer[10] === 0x42 &&
-        buffer[11] === 0x50
-      )
-        detectedType = "image/webp";
+      const detectedType = detectImageType(buffer);
 
       if (!detectedType || detectedType !== messageFile.type) {
         return Response.json(
@@ -296,7 +245,7 @@ export default async (request, env) => {
         );
       }
 
-      fileName = `${randomUUID()}.${ALLOWED_TYPES[detectedType]}`;
+      fileName = `${randomUUID()}.${ALLOWED_IMAGE_TYPES[detectedType]}`;
 
       await makeS3(env).send(
         new PutObjectCommand({

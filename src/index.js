@@ -1,6 +1,7 @@
 import {
   themeDefaults,
   themeStringDefaults,
+  themeBooleanDefaults,
   themeToCss,
 } from "../public/js/theme.js";
 import {
@@ -24,6 +25,8 @@ import messageComponent from "../components/message.html";
 import manageNumberComponent from "../components/manage_number.html";
 import manageColorComponent from "../components/manage_color.html";
 import manageStringComponent from "../components/manage_string.html";
+import manageImageComponent from "../components/manage_image.html";
+import manageBooleanComponent from "../components/manage_boolean.html";
 import manageBadWordComponent from "../components/manage_bad_word.html";
 
 import indexPage from "../pages/index.html";
@@ -287,12 +290,19 @@ export default {
           "<br>",
         );
 
-        pageContent = pageContent.replace(
-          /\{description\}/g,
-          description
-            ? `<p id="guestbook-description">${descriptionHtml}</p>`
-            : "",
-        );
+        pageContent = pageContent
+          .replace(
+            /\{description\}/g,
+            description
+              ? `<p id="guestbook-description">${descriptionHtml}</p>`
+              : "",
+          )
+          .replace(
+            /\{banner\}/g,
+            theme.banner
+              ? `<img src="/user_image/${escapeHtml(encodeURIComponent(String(theme.banner)))}" alt="" class="guestbook-banner" />`
+              : "",
+          );
 
         const link = String(theme.link ?? themeStringDefaults.link).trim();
         let linkHtml = "";
@@ -409,6 +419,51 @@ export default {
               );
           },
         );
+
+        pageContent = pageContent.replace(
+          /\{manageImage\(([^\)]*)\)\}/g,
+          /**
+           * @param {string} match
+           */
+          (_, match) => {
+            const args = parseTemplateArgs(match);
+            const value = String(theme[args[1]] ?? "");
+            const preview = value
+              ? `/user_image/${encodeURIComponent(value)}`
+              : "";
+
+            return manageImageComponent
+              .replace(/\{name\}/g, args[0])
+              .replace(/\{camelName\}/g, args[1])
+              .replace(/\{label\}/g, args[2])
+              .replace(/\{value\}/g, escapeHtml(value))
+              .replace(/\{preview\}/g, escapeHtml(preview))
+              .replace(/\{hidden\}/g, value ? "" : "hidden");
+          },
+        );
+
+        pageContent = pageContent.replace(
+          /\{manageBoolean\(([^\)]*)\)\}/g,
+          /**
+           * @param {string} match
+           */
+          (_, match) => {
+            const args = parseTemplateArgs(match);
+            const defaultValue = themeBooleanDefaults[args[1]] ?? false;
+            const value =
+              typeof theme[args[1]] === "boolean"
+                ? theme[args[1]]
+                : defaultValue;
+
+            return manageBooleanComponent
+              .replace(/\{name\}/g, args[0])
+              .replace(/\{camelName\}/g, args[1])
+              .replace(/\{label\}/g, args[2])
+              .replace(/\{defaultChecked\}/g, String(defaultValue))
+              .replace(/\{checked\}/g, value ? "checked" : "");
+          },
+        );
+
         const badWordsHtml = badWords
           .map((word) =>
             manageBadWordComponent.replace(/\{value\}/g, escapeHtml(word)),

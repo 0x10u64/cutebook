@@ -7,6 +7,7 @@
 body {
   color: #000;
   background: #fff;
+  background-attachment: fixed;
   font-family: sans-serif;
   font-size: 1rem;
   min-height: 100vh;
@@ -236,6 +237,12 @@ section .note {
   background: #fff;
 }
 
+.guestbook-banner {
+  width: 100%;
+  max-width: 40rem;
+  max-height: 40rem;
+}
+
 .manage-row {
   display: flex;
   flex-direction: column;
@@ -273,6 +280,28 @@ section .note {
 .manage-row textarea {
   width: 16rem;
   height: 2rem;
+}
+
+.image-manage-row .row {
+  grid-template-columns: minmax(0, 1fr) 3rem;
+}
+
+.boolean-manage-row .row {
+  grid-template-columns: 2rem 3rem;
+  justify-content: start;
+}
+
+.boolean-manage-row input[type="checkbox"] {
+  width: 1.25rem;
+  height: 1.25rem;
+  padding: 0;
+}
+
+.manage-image-preview {
+  width: 100%;
+  max-width: 16rem;
+  max-height: 16rem;
+  border: 2px solid #000;
 }
 
 #bad-words-list {

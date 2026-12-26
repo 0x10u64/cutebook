@@ -5,6 +5,11 @@ export const themeStringDefaults = {
   link: "",
 };
 
+/** @type {Object<string, boolean>} */
+export const themeBooleanDefaults = {
+  repeatBackground: false,
+};
+
 /** @type {Object<string, number>} */
 export const themeDefaults = {
   padding: 8,
@@ -12,6 +17,8 @@ export const themeDefaults = {
   borderWidth: 2,
   shadowX: 16,
   shadowY: 16,
+  backgroundSizeX: 64,
+  backgroundSizeY: 64,
   textR: 0,
   textG: 0,
   textB: 0,
@@ -36,7 +43,7 @@ export const themeDefaults = {
 };
 
 /**
- * @param {Object<string, number | string>} theme
+ * @param {Object<string, number | string | boolean>} theme
  */
 export const themeToCss = (theme = {}) => {
   /**
@@ -64,6 +71,11 @@ export const themeToCss = (theme = {}) => {
     );
     return `rgb(${channels.join(", ")})`;
   };
+
+  const backgroundImage = string("backgroundImage");
+  const backgroundRepeat =
+    theme.repeatBackground === true ||
+    (theme.repeatBackground == null && themeBooleanDefaults.repeatBackground);
 
   return `
     section > .title { padding: ${value("padding")}px; }
@@ -97,5 +109,10 @@ export const themeToCss = (theme = {}) => {
     button,
     input,
     textarea { font-family: ${string("fontFamily")}; }
+    body {
+      background-image: ${backgroundImage ? `url("/user_image/${encodeURIComponent(backgroundImage)}")` : "none"};
+      background-size: ${backgroundRepeat ? `${value("backgroundSizeX")}px ${value("backgroundSizeY")}px` : "100% 100%"};
+      background-repeat: ${backgroundRepeat ? "repeat" : "no-repeat"};
+    }
   `;
 };

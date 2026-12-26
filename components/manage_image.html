@@ -1,0 +1,20 @@
+<div class="manage-row image-manage-row" data-image-setting="{camelName}" data-image-value="{value}">
+  <label for="{name}">{label}</label>
+  <div class="row">
+    <input
+      id="{name}"
+      name="{camelName}"
+      type="file"
+      accept="image/png,image/jpeg,image/webp,image/gif"
+      data-image-setting="{camelName}"
+    />
+    <button type="button" id="{name}-default" aria-label="Use the default empty image">X</button>
+  </div>
+  <img
+    id="{name}-preview"
+    class="manage-image-preview"
+    src="{preview}"
+    alt="{label} preview"
+    {hidden}
+  />
+</div>
