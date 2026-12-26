@@ -453,13 +453,18 @@ export default {
         : "",
     );
 
-    pageHtml = pageHtml.replace(/\{header-link-([^}]+)\}/g, (_, match) => {
-      if (match === pathname) {
-        return "active";
-      } else {
-        return "";
-      }
-    });
+    pageHtml = pageHtml
+      .replace(/\{header-link-([^}]+)\}/g, (_, match) => {
+        if (match === pathname) {
+          return "active";
+        } else {
+          return "";
+        }
+      })
+      .replace(
+        /\{logOutButton\}/g,
+        authorized ? '<a href="#" id="log-out">Log out</a>' : "",
+      );
 
     if (isIndexPage) {
       pageHtml = pageHtml.replace(/<body>/, '<body class="index">');
