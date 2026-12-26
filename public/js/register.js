@@ -57,7 +57,7 @@ document.addEventListener("DOMContentLoaded", () => {
       const sessionResponse = await fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ handle, password }),
+        body: JSON.stringify({ handle: handle, password }),
       });
 
       const sessionBody = await sessionResponse.json().catch(() => ({}));
@@ -69,7 +69,8 @@ document.addEventListener("DOMContentLoaded", () => {
         return;
       }
 
-      window.location.replace("/manage");
+      const urlHandle = handleInput.value.trim();
+      window.location.replace(`/b/${encodeURIComponent(urlHandle)}`);
     } catch {
       errorEl.hidden = false;
       errorEl.textContent = "Network error. Please try again.";

@@ -35,12 +35,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const responseBody = await response.json().catch(() => ({}));
       if (!response.ok) {
         errorEl.textContent =
-          responseBody.error ?? "Could not log in. Check your details and try again.";
+          responseBody.error ??
+          "Could not log in. Check your details and try again.";
         errorEl.hidden = false;
         return;
       }
 
-      window.location.replace("/manage");
+      const urlHandle = handleInput.value.trim();
+      window.location.replace(`/b/${encodeURIComponent(urlHandle)}`);
     } catch {
       errorEl.textContent = "Network error. Please try again.";
       errorEl.hidden = false;
